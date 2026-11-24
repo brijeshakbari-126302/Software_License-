@@ -140,6 +140,13 @@ class LicenseController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
 
+        $activeAssignments = $license->activeAssignments()->count();
+        if ((int) $validated['total_seats'] < $activeAssignments) {
+            return back()->withInput()->withErrors([
+                'total_seats' => "Total seats cannot be lower than the {$activeAssignments} active assignments.",
+            ]);
+        }
+
         $license->update($validated);
 
         return redirect()->route('licenses.show', $license)

@@ -69,8 +69,8 @@
 
                 <!-- Hardware Device / Station Info -->
                 <div class="form-group">
-                    <label class="form-label">Hardware Device / Workstation Info</label>
-                    <input type="text" name="device_info" class="form-input @error('device_info') is-invalid @enderror" placeholder="e.g. MacBook Pro 16 (Asset IT-104)" value="{{ old('device_info') }}">
+                    <label class="form-label">Hardware Device / Workstation Info <span class="required">*</span></label>
+                    <input type="text" name="device_info" class="form-input @error('device_info') is-invalid @enderror" placeholder="e.g. MacBook Pro 16 (Asset IT-104)" value="{{ old('device_info') }}" required>
                     @error('device_info') <div class="form-error">{{ $message }}</div> @enderror
                     <div class="form-hint">Hardware device ID, laptop serial, or cloud VM name.</div>
                 </div>

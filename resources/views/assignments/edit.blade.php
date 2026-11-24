@@ -88,8 +88,8 @@
 
             <!-- Hardware Device Info -->
             <div class="form-group">
-                <label class="form-label">Hardware Device / Workstation Info</label>
-                <input type="text" name="device_info" class="form-input @error('device_info') is-invalid @enderror" value="{{ old('device_info', $assignment->device_info) }}">
+                <label class="form-label">Hardware Device / Workstation Info <span class="required">*</span></label>
+                <input type="text" name="device_info" class="form-input @error('device_info') is-invalid @enderror" value="{{ old('device_info', $assignment->device_info) }}" required>
                 @error('device_info') <div class="form-error">{{ $message }}</div> @enderror
             </div>
 

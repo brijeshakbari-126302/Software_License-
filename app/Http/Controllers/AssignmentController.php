@@ -9,6 +9,8 @@ use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AssignmentController extends Controller
 {
@@ -85,36 +87,41 @@ class AssignmentController extends Controller
             'license_id' => ['required', 'exists:licenses,id'],
             'employee_id' => ['required', 'exists:employees,id'],
             'assigned_date' => ['required', 'date'],
-            'device_info' => ['nullable', 'string', 'max:255'],
+            'device_info' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
         ]);
 
-        $license = License::findOrFail($validated['license_id']);
+        $assignment = DB::transaction(function () use ($validated) {
+            $license = License::whereKey($validated['license_id'])->lockForUpdate()->firstOrFail();
 
-        // Check if employee already has an active assignment for this license
-        $existing = Assignment::where('license_id', $license->id)
-            ->where('employee_id', $validated['employee_id'])
-            ->where('status', 'active')
-            ->first();
+            $existing = Assignment::where('license_id', $license->id)
+                ->where('employee_id', $validated['employee_id'])
+                ->where('status', 'active')
+                ->exists();
 
-        if ($existing) {
-            return back()->withInput()->withErrors([
-                'employee_id' => 'This employee already has an active seat assigned for this license.',
+            if ($existing) {
+                throw ValidationException::withMessages([
+                    'employee_id' => 'This employee already has an active seat assigned for this license.',
+                ]);
+            }
+
+            $assignedCount = Assignment::where('license_id', $license->id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->count();
+
+            if ($assignedCount >= $license->total_seats) {
+                throw ValidationException::withMessages([
+                    'license_id' => "License '{$license->software_name}' has no available seats remaining ({$assignedCount}/{$license->total_seats} used).",
+                ]);
+            }
+
+            return Assignment::create([
+                ...$validated,
+                'status' => 'active',
+                'revoked_date' => null,
             ]);
-        }
-
-        // Check available seats
-        if ($license->available_seats_count <= 0) {
-            return back()->withInput()->withErrors([
-                'license_id' => "License '{$license->software_name}' has no available seats remaining ({$license->assigned_seats_count}/{$license->total_seats} used).",
-            ]);
-        }
-
-        $assignment = Assignment::create([
-            ...$validated,
-            'status' => 'active',
-            'revoked_date' => null,
-        ]);
+        });
 
         return redirect()->route('assignments.show', $assignment)
             ->with('success', 'License successfully assigned to employee.');
@@ -158,7 +165,7 @@ class AssignmentController extends Controller
             'assigned_date' => ['required', 'date'],
             'status' => ['required', 'string', 'in:active,revoked'],
             'revoked_date' => ['nullable', 'date', 'after_or_equal:assigned_date'],
-            'device_info' => ['nullable', 'string', 'max:255'],
+            'device_info' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -168,7 +175,36 @@ class AssignmentController extends Controller
             $validated['revoked_date'] = null;
         }
 
-        $assignment->update($validated);
+        DB::transaction(function () use ($validated, $assignment) {
+            if ($validated['status'] === 'active') {
+                $license = License::whereKey($validated['license_id'])->lockForUpdate()->firstOrFail();
+
+                $duplicate = Assignment::where('id', '!=', $assignment->id)
+                    ->where('license_id', $license->id)
+                    ->where('employee_id', $validated['employee_id'])
+                    ->where('status', 'active')
+                    ->exists();
+
+                if ($duplicate) {
+                    throw ValidationException::withMessages([
+                        'employee_id' => 'This employee already has an active seat assigned for this license.',
+                    ]);
+                }
+
+                $assignedCount = Assignment::where('license_id', $license->id)
+                    ->where('status', 'active')
+                    ->where('id', '!=', $assignment->id)
+                    ->count();
+
+                if ($assignedCount >= $license->total_seats) {
+                    throw ValidationException::withMessages([
+                        'license_id' => "License '{$license->software_name}' has no available seats remaining.",
+                    ]);
+                }
+            }
+
+            $assignment->update($validated);
+        });
 
         return redirect()->route('assignments.show', $assignment)
             ->with('success', 'Assignment record updated successfully.');
