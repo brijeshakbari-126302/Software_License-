@@ -147,7 +147,7 @@ erDiagram
 - `category` (VARCHAR, NULLABLE) &mdash; Development, Design, Productivity, Cloud, Security.
 - `total_seats` (INT, NOT NULL, DEFAULT 1) &mdash; Total purchased seat capacity.
 - `cost_per_seat` (DECIMAL(10,2), NOT NULL) &mdash; Cost per individual seat.
-- `currency` (VARCHAR, DEFAULT 'USD') &mdash; Currency code.
+- `currency` (VARCHAR, DEFAULT 'INR') &mdash; Currency code.
 - `billing_cycle` (VARCHAR, DEFAULT 'annually') &mdash; monthly, annually, quarterly, one-time.
 - `purchase_date` (DATE, NOT NULL) &mdash; Procurement date.
 - `expiration_date` (DATE, NULLABLE) &mdash; Expiration date (NULL for perpetual).
@@ -244,3 +244,5 @@ All pages inherit from a shared Blade layout (`layouts/app.blade.php`):
 
 ## 📄 Full Milestone 1 Report
 For complete database schemas, validation rules, and architectural details, refer to the full **[MILESTONE_1_REPORT.md](MILESTONE_1_REPORT.md)**.
+#   S o f t w a r e _ L i c e n s e -  
+ 
